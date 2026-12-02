@@ -13,10 +13,15 @@ export interface Config {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  // The server MUST check logins against the same Supabase project the website logs in with,
+  // so the website's VITE_ pair comes first. URL and key are always taken as a pair, never mixed.
+  const supabase = env.VITE_SUPABASE_URL
+    ? { url: env.VITE_SUPABASE_URL, key: env.VITE_SUPABASE_ANON_KEY || '' }
+    : { url: env.SUPABASE_URL || '', key: env.SUPABASE_ANON_KEY || '' };
   return {
     openRouterKey: env.OPENROUTER_API_KEY || '',
-    supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL || '',
-    supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
+    supabaseUrl: supabase.url.trim(),
+    supabaseAnonKey: supabase.key.trim(),
     dailyLimit: Number(env.DAILY_LIMIT) || 30,
     rateLimitPerMinute: Number(env.RATE_LIMIT_PER_MINUTE) || 20,
     generalRateLimitPerMinute: Number(env.GENERAL_RATE_LIMIT_PER_MINUTE) || 120,
