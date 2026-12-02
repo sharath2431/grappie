@@ -37,6 +37,12 @@ export function createSupabaseService({ supabaseUrl, supabaseAnonKey }: { supaba
     new AppError(500, 'DATABASE_ERROR', `Database error while ${what}: ${error.message || error.code || 'no details'}`);
 
   return {
+    async saveFeedback(token: string, row: { rating: number; message: string; page: string; language: string }) {
+      // No .select() after insert: the user may add feedback but is not allowed to read it back
+      const { error } = await clientFor(token).from('feedback').insert(row);
+      if (error) throw dbError(error, 'saving feedback');
+    },
+
     async verifyUser(token: string) {
       if (!supabaseUrl || !supabaseAnonKey) {
         throw new AppError(500, 'CONFIG_MISSING', 'Server is not configured: Supabase URL or key is missing.');

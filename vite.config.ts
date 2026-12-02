@@ -11,5 +11,6 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    include: ['tests/**/*.test.ts'], // browser tests in e2e/ run with Playwright, not here
   },
 });

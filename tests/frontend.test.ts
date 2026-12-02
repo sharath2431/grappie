@@ -103,3 +103,18 @@ describe('resume text cleaning', () => {
     expect(cleanText('  Jane   Doe\n\n\n  Python \t SQL  ')).toBe('Jane Doe\n Python SQL');
   });
 });
+
+describe('translation placeholders', () => {
+  const flat = (o: Record<string, unknown>, pre = ''): [string, string][] =>
+    Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [[pre + k, v] as [string, string]] : Array.isArray(v) ? [] : flat(v as Record<string, unknown>, pre + k + '.')));
+  const enMap = new Map(flat(en as unknown as Record<string, unknown>));
+  const deMap = new Map(flat(de as unknown as Record<string, unknown>));
+  const vars = (s: string) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('uses {{name}} (never single braces) and the same names in EN and DE', () => {
+    for (const [key, text] of enMap) {
+      expect(text.replace(/\{\{\w+\}\}/g, ''), key).not.toMatch(/\{\w+\}/);
+      expect(vars(deMap.get(key) ?? ''), key).toEqual(vars(text));
+    }
+  });
+});

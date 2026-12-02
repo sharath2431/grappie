@@ -18,6 +18,7 @@ export interface Deps {
   logUsage: (token: string, userId: string) => Promise<void>;
   isFreeModel: (model: string) => Promise<boolean>;
   complete: (options: CompleteOptions) => Promise<{ text: string; finishReason: string | null }>;
+  saveFeedback: (token: string, row: { rating: number; message: string; page: string; language: string }) => Promise<void>;
   sessions: {
     insert: (token: string, row: SessionInsert) => Promise<{ id: string; created_at: string }>;
     list: (token: string, opts: { limit: number; before?: string }) => Promise<SessionRow[]>;

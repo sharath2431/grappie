@@ -26,7 +26,7 @@ export default function Privacy() {
       <h1 className="font-display text-3xl font-extrabold">{t('privacy.title')}</h1>
       <p className="mt-2 text-slate-600 dark:text-slate-400">{t('privacy.intro')}</p>
       <div className="mt-6 space-y-4">
-        {[1, 2, 3].map((n) => (
+        {[1, 2, 3, 5].map((n) => (
           <Card key={n}>
             <h2 className="font-display text-lg font-bold">{t(`privacy.h${n}`)}</h2>
             <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{t(`privacy.p${n}`)}</p>

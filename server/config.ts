@@ -9,6 +9,7 @@ export interface Config {
   generalRateLimitPerMinute: number;
   appUrl: string;
   defaultModel: string;
+  fallbackModels: string[];
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -21,6 +22,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     generalRateLimitPerMinute: Number(env.GENERAL_RATE_LIMIT_PER_MINUTE) || 120,
     appUrl: env.APP_URL || 'http://localhost:5173',
     defaultModel: env.DEFAULT_MODEL || '',
+    // Backup free models, tried in this order when the chosen model is busy or fails.
+    fallbackModels: (env.FALLBACK_MODELS || 'baidu/ernie-5.5-flash-preview:free,nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free')
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean),
   };
 }
 

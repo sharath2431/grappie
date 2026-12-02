@@ -1,6 +1,6 @@
 // Tiny translation system: useI18n() gives t('setup.title') in the current UI language.
 // The choice is remembered in the browser (localStorage).
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Language } from '../../shared/types';
 import { en, type Dict } from './en';
 import { de } from './de';
@@ -45,9 +45,13 @@ const I18nContext = createContext<I18n | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLang] = useState<Language>(initialLanguage);
 
+  // Tell the browser (and screen readers) which language the page is in — also on the first load.
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   const setLanguage = useCallback((l: Language) => {
     setLang(l);
-    document.documentElement.lang = l;
     try {
       localStorage.setItem(STORAGE_KEY, l);
     } catch {

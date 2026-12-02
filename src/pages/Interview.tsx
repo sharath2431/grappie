@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Mic, MicOff, Repeat2, Send, SkipForward, Square, Timer } from 'lucide-react';
+import { Eye, EyeOff, Info, Mic, MicOff, Repeat2, Send, SkipForward, Square, Timer } from 'lucide-react';
 import GrappieFace from '../components/GrappieFace';
 import { Card, ErrorBox, Spinner, btn, inputClass } from '../components/ui';
 import { useInterview } from '../context/InterviewContext';
@@ -9,7 +9,7 @@ import { aiFetch, apiFetch, friendlyError } from '../lib/api';
 import { startAttentionTracker } from '../interview/attention';
 import { createRecognizer, speak, speechRecognitionSupported, stopSpeaking } from '../interview/speech';
 import { buildSession } from '../interview/session';
-import { speechStats } from '../../shared/speech';
+import { countFillers, countWords, speechStats } from '../../shared/speech';
 import type { AnswerRecord, Evaluation } from '../../shared/types';
 
 const THINK_SECONDS = 15;
@@ -36,6 +36,8 @@ export default function Interview() {
   const [elapsed, setElapsed] = useState(0);
   const [eye, setEye] = useState<'off' | 'loading' | 'on' | 'contact' | 'away' | 'failed'>(stream?.getVideoTracks().length ? 'loading' : 'off');
 
+  const [hint, setHint] = useState<'' | 'hintFast' | 'hintLook' | 'hintFillers'>('');
+  const lastContactAt = useRef(Date.now());
   const records = useRef<AnswerRecord[]>([]);
   const followUpsUsed = useRef(0);
   const answerStart = useRef(0);
@@ -76,7 +78,10 @@ export default function Interview() {
     if (!stream?.getVideoTracks().length || !videoRef.current) return;
     videoRef.current.srcObject = stream;
     let cancelled = false;
-    startAttentionTracker(videoRef.current, () => phaseRef.current === 'answering', (contact, face) => setEye(!face ? 'away' : contact ? 'contact' : 'away'))
+    startAttentionTracker(videoRef.current, () => phaseRef.current === 'answering', (contact, face) => {
+      if (contact) lastContactAt.current = Date.now();
+      setEye(!face ? 'away' : contact ? 'contact' : 'away');
+    })
       .then((tr) => {
         if (cancelled) return tr.stop();
         tracker.current = tr;
@@ -94,6 +99,22 @@ export default function Interview() {
     const timer = setInterval(() => setElapsed(Math.round((Date.now() - startedAt.current) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // ---------- live speaking hints (only while answering) ----------
+  useEffect(() => {
+    if (phase !== 'answering' || !setup) return setHint('');
+    const timer = setInterval(() => {
+      const text = answer;
+      const words = countWords(text);
+      const secs = (Date.now() - answerStart.current) / 1000;
+      const trackingOn = tracker.current !== null;
+      if (trackingOn && Date.now() - Math.max(lastContactAt.current, answerStart.current) > 4000) return setHint('hintLook');
+      if (secs >= 15 && words >= 25 && (words / secs) * 60 > 175) return setHint('hintFast');
+      if (words >= 20 && (countFillers(text, setup.language) / words) * 100 > 8) return setHint('hintFillers');
+      setHint('');
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [phase, answer, setup]);
 
   // ---------- ask a question: speak it, then think time, then answer ----------
   const beginAnswering = useCallback(() => {
@@ -375,6 +396,11 @@ export default function Interview() {
             className={inputClass}
             disabled={phase === 'waiting' || phase === 'asking'}
           />
+          {hint && (
+            <p role="status" className="mt-2 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <Info className="h-4 w-4 shrink-0" /> {t(`interview.${hint}`)}
+            </p>
+          )}
           {error && <div className="mt-3"><ErrorBox message={error} onClose={() => setError('')} /></div>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {failedFinish ? (

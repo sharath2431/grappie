@@ -37,6 +37,8 @@ const record = z.object({
 
 export const evaluateRequest = z.object({
   records: z.array(record).min(1).max(12),
+  // Evaluation lab: measure THIS model only (no backup model, no second try).
+  strictModel: z.boolean().optional(),
   type,
   role: optionalText(100),
   company: optionalText(100),
@@ -65,3 +67,18 @@ export const sessionListQuery = z.object({
 });
 
 export const idParams = z.object({ id: z.string().uuid('Invalid interview ID.') });
+
+export const coachRequest = z.object({
+  cvText: z.string().trim().min(50, 'Please upload a CV with at least 50 characters of text.').max(20000, 'The CV text is too long (max 20,000 characters).'),
+  coverLetter: optionalText(10000),
+  jobAd: z.string().trim().min(80, 'Please paste the full job ad (at least 80 characters).').max(10000, 'The job ad is too long (max 10,000 characters).'),
+  language,
+  model,
+});
+
+export const feedbackCreate = z.object({
+  rating: z.coerce.number().int().min(1, 'Please choose 1 to 5 stars.').max(5),
+  message: z.string().trim().max(1000, 'Feedback is limited to 1000 characters.').default(''),
+  page: z.string().trim().max(100).default(''),
+  language,
+});

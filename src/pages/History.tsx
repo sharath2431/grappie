@@ -111,7 +111,7 @@ export default function History() {
             <Link to={`/report/${r.id}`} className={btn.secondary}>
               {t('history.open')}
             </Link>
-            <button onClick={() => remove(r.id)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40" aria-label={t('common.delete')}>
+            <button onClick={() => remove(r.id)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40" aria-label={t('common.delete')}>
               <Trash2 className="h-4 w-4" />
             </button>
           </Card>

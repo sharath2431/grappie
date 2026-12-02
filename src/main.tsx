@@ -20,3 +20,23 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// Installable app (PWA). Only in the built app, so development is never served stale files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+// Optional error monitoring (Sentry). OFF unless VITE_SENTRY_DSN is set. No screen recording,
+// no personal data; typed text (resumes, answers) is never attached.
+const sentryDsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
+if (sentryDsn) {
+  import('@sentry/react').then((Sentry) =>
+    Sentry.init({
+      dsn: sentryDsn,
+      sendDefaultPii: false,
+      tracesSampleRate: 0,
+      environment: import.meta.env.MODE,
+      beforeBreadcrumb: (b) => (b.category === 'ui.input' || b.category === 'console' ? null : b),
+    }),
+  );
+}

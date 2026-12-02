@@ -10,9 +10,13 @@ Grappie lets you **practise job interviews with an AI**, in **English or German*
 2. Grappie asks **questions about your real projects** and the job's requirements, and reads them aloud.
 3. You **answer by voice**; your words are written down live (you can correct them or type).
 4. If an answer is vague, Grappie asks a **follow-up question**, like a real interviewer.
-5. You get a **report**: every answer rated on relevance, structure (STAR), specificity and clarity, with a tip, plus speaking pace, filler words and **eye contact measured on your device**.
+5. You get a **report**: every answer rated on relevance, structure (STAR), specificity and clarity, with a tip and an **example of a strong answer**, plus speaking pace, filler words and **eye contact measured on your device**. Any question can be **practised again** with one click.
 
-**Live demo:** _coming soon_ · **Stack:** React 18 · TypeScript · Vite · Tailwind CSS · Node.js + Express 5 · Supabase (Auth + PostgreSQL, Row Level Security) · OpenRouter · Web Speech API · Google MediaPipe · Chart.js · Vitest · Docker · GitHub Actions · Vercel
+Two extra tools:
+- **German application coach:** checks your CV (Lebenslauf) and cover letter (Anschreiben) against a German job ad: which requirements you meet, missing keywords, German application conventions, and better phrasing.
+- **AI evaluation lab:** measures how reliable the AI rater is, on 12 hand-labelled sample answers (right level, right order, consistency, valid output, speed), and compares free models.
+
+**Live demo:** [grappie-lilac.vercel.app](https://grappie-lilac.vercel.app) · **Stack:** React 18 · TypeScript · Vite · Tailwind CSS · Node.js + Express 5 · Supabase (Auth + PostgreSQL, Row Level Security) · OpenRouter · Web Speech API · Google MediaPipe · Chart.js · Vitest · Playwright + axe · Docker · GitHub Actions · Vercel
 
 > **Honest note:** I built the first version of Grappie (plain HTML/CSS/JavaScript) during my **AI Engineer internship at OneDayCoder (Oct–Dec 2025)**, with help from AI coding tools. **Version 2 is a complete rebuild** in React + TypeScript with a secure backend, made with the help of an AI coding assistant (Claude). I chose the features, tested them, and can explain every part. See [What changed from v1](#what-changed-from-v1).
 
@@ -72,10 +76,27 @@ The browser never sees the AI key. Video never leaves the device. The server onl
 | Questions | The resume and job description (fenced as *data*, not instructions) go to the AI, which returns JSON: `{"questions":[{"q","category"}]}`, checked with Zod. | 1 |
 | Answer | Speech → text in the browser (Web Speech API). The transcript can be edited. | 0 |
 | Follow-up | After a detailed answer, the AI decides: one short follow-up question, or none (`null`). Max. 2 per interview. | 0–2 |
-| Evaluation | The whole transcript is rated in one call: 4 criteria per answer (1–10), feedback, tip, summary. Broken JSON is retried once. | 1 |
+| Live hints | While you answer: "slow down" (over 175 words/min), "look at the camera" (no eye contact for 4 s), "fewer fillers" (over 8% filler words). Computed in the browser. | 0 |
+| Evaluation | The whole transcript is rated in one call: 4 criteria per answer (1–10), feedback, tip, an example answer built only from your own facts (missing facts shown as `[placeholders]`), summary. | 1 |
 | Delivery | Words per minute and filler words from the transcript; eye contact from MediaPipe (head angle < 20° and eyes not looking to the side), sampled 4× per second while you answer. | 0 |
 
 A full interview uses **2–4 AI calls**.
+
+**Reliability:** every AI step goes through one function (`server/services/completeJson.ts`): broken JSON → ask the same model again; model busy, failing or too slow → **switch automatically to the next free backup model** (`FALLBACK_MODELS`), all within the 60-second hosting limit. Errors that another model cannot fix (e.g. an invalid key) stop at once. The lab uses a strict mode without switching, so each model is measured on its own.
+
+### AI evaluation lab
+
+The lab sends 12 sample answers (4 questions × strong / average / weak, written by hand) to each chosen model, exactly like a real evaluation. It reports:
+
+| Measure | Meaning |
+|---|---|
+| Right level | % of answers the model put in the right band (≥ 70 strong, 45–69 average, < 45 weak) |
+| Right order | % of answer pairs to the same question ranked correctly (strong > average > weak) |
+| Valid output | % of runs with usable JSON for every answer |
+| Score change between runs | average change of the same answer's score in two runs (consistency) |
+| Average time | latency per evaluation |
+
+Results can be downloaded as JSON. 12 answers is a small test set: it is for comparing models, not a final judgement.
 
 ## 3. How the score is calculated
 
@@ -92,18 +113,22 @@ A full interview uses **2–4 AI calls**.
 | Resume file | Read in the browser. Only the text is sent to the AI; neither file nor text is stored. |
 | Resume text, job ad, answers | Sent via the server to OpenRouter and the chosen model (providers may be outside the EU). |
 | Finished interviews | Stored in Supabase (Frankfurt, EU), readable only by the user (RLS). Deletable one by one or all at once. |
+| Application coach | CV, cover letter and job ad are sent to the AI for the check only; **nothing is stored**. |
+| Feedback button | Stars + message stored with the user ID; users can add but not read feedback (RLS). |
+| Error reports (optional) | Only if `SENTRY_DSN` is set: technical errors, no request bodies, no screen recording. |
 
 ## 5. Run it on your computer
 
 Needs **Node.js 20+**, a Supabase project and an OpenRouter key.
 
-1. In Supabase → **SQL Editor**, run [`supabase/migrations/0001_interview_sessions.sql`](supabase/migrations/0001_interview_sessions.sql). (It uses the `usage_events` table from the Cocode project; create that table first if you use a new Supabase project.)
+1. In Supabase → **SQL Editor**, run [`0001_interview_sessions.sql`](supabase/migrations/0001_interview_sessions.sql) and [`0002_feedback.sql`](supabase/migrations/0002_feedback.sql). (0001 uses the `usage_events` table from the Cocode project; create that table first if you use a new Supabase project.)
 2. Copy `.env.example` to `.env` and fill in your values. `.env` is never uploaded.
 3. Start:
    ```bash
    npm install
    npm run dev      # website http://localhost:5173, API on port 3002
-   npm test         # 39 tests
+   npm test         # 59 unit and API tests
+   npm run test:e2e # 9 browser tests (Playwright), incl. accessibility check
    ```
 Use **Chrome or Edge** for voice answers.
 
@@ -116,19 +141,26 @@ Multi-stage build, non-root user, health check; secrets come from `.env` at run 
 
 ## 7. Deploy (Vercel)
 
-Import the repo on vercel.com (framework: Vite), add `OPENROUTER_API_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `DAILY_LIMIT` (and optionally `DEFAULT_MODEL`). `vercel.json` sends `/api/*` to the Express app (`api/index.ts`).
+Import the repo on vercel.com (framework: Vite), add `OPENROUTER_API_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `DAILY_LIMIT` (optionally `DEFAULT_MODEL`, `FALLBACK_MODELS`, and `SENTRY_DSN` + `VITE_SENTRY_DSN` for error monitoring). `vercel.json` sends `/api/*` to the Express app (`api/index.ts`).
 
 ## 8. Tests and CI
 
-**39 tests** run in about 2 seconds without internet or keys (fake login, fake database, fake AI via dependency injection):
+**59 unit and API tests** run in about 2 seconds without internet or keys (fake login, fake database, fake AI via dependency injection):
 
 | File | What is tested |
 |---|---|
-| `tests/server.test.ts` (21) | login, validation, free models, daily limit, AI JSON retry, follow-ups, evaluation filtering, sessions (owner only, paging, delete all) |
+| `tests/server.test.ts` (25) | login, validation, free models, daily limit, JSON retry, **backup-model switching**, follow-ups, evaluation filtering, sessions (owner only, paging, delete all) |
+| `tests/coach.test.ts` (5) | application coach: login, validation, sorting, prompt fencing, invalid AI output |
+| `tests/feedback.test.ts` (4) | feedback: login, saving, 1–5 stars only, 5 per minute limit |
+| `tests/lab.test.ts` (6) | evaluation lab maths: levels, accuracy, order, consistency, valid-output rate |
 | `tests/shared.test.ts` (9) | filler words (EN + DE), words per minute, score formula, JSON extraction |
-| `tests/frontend.test.ts` (9) | EN/DE texts complete, eye-contact maths, model filter, report building |
+| `tests/frontend.test.ts` (10) | EN/DE texts complete with the same placeholders, eye-contact maths, model filter, report building |
 
-GitHub Actions runs type check → tests → build → Docker build on every push.
+**9 browser tests** (`e2e/`, Playwright) click through the built app like a user: a full interview with follow-up → report → practise again, the application coach, the lab, the feedback button, the skip link, the installable app. They run against the real server code with a fake AI (`e2e/fake-server.ts`). On every page an **axe accessibility check** (WCAG 2 A/AA) must find no serious problems; it already found and fixed missing page language and low-contrast text.
+
+GitHub Actions runs type check → tests → build → browser tests → Docker build on every push.
+
+**Accessibility and app:** skip link, visible keyboard focus, labelled fields, "reduce motion" respected, correct `lang` (en/de) for screen readers. Grappie can be **installed as an app** (PWA); the service worker never caches `/api` data.
 
 ## What changed from v1
 
@@ -142,7 +174,7 @@ GitHub Actions runs type check → tests → build → Docker build on every pus
 | No follow-ups, no job description | Follow-up questions; questions match a job description |
 | AI text inserted as HTML (XSS risk) | React escapes all AI text |
 | No history | Saved interviews, progress chart, delete my data |
-| No tests | 39 tests, CI, Docker |
+| No tests | 59 unit/API tests + 9 browser tests, CI, Docker |
 
 ## 10. What I learned
 
@@ -151,11 +183,13 @@ GitHub Actions runs type check → tests → build → Docker build on every pus
 - **Working with LLMs:** prompts that return JSON, validating it, retrying, treating user text as data (prompt-injection awareness), writing prompts for German (Sie-form).
 - **Honest metrics:** measure what you really can (eye contact, pace), say what is approximate, and don't mix it into the main score.
 - **Security and privacy:** keys on the server, Row Level Security, GDPR-style data deletion, XSS-safe rendering.
-- **Engineering:** tests with fakes, CI, Docker, deployment.
+- **Engineering:** tests with fakes, browser tests, CI, Docker, deployment, error monitoring.
+- **Evaluating AI:** a labelled test set and simple metrics show which model rates answers reliably, instead of trusting one output.
+- **Accessibility:** automatic checks (axe) find real problems that are easy to miss by eye.
 
 ## 11. Limits and next steps
 
-- Free AI models are sometimes busy or slow; the app retries once and lets you choose another model.
+- Free AI models are sometimes busy or slow; the app switches to a backup free model automatically. The free plan allows 50 AI calls per day in total.
 - Voice input needs Chrome or Edge; other browsers can type answers.
 - Eye contact is an approximation (lighting, glasses and camera position affect it).
 - Next: a "company research" mode, practice per question, PDF export without the print dialog, more languages.

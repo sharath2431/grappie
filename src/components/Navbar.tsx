@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { History, LogIn, LogOut, Mic, Moon, Shield, Sun } from 'lucide-react';
+import { FileCheck2, FlaskConical, History, LogIn, LogOut, Mic, Moon, Shield, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n';
 import { useTheme } from '../lib/theme';
@@ -24,6 +24,12 @@ export default function Navbar() {
           <>
             <NavLink to="/setup" className={link}>
               <Mic className="h-4 w-4" /> <span className="hidden sm:inline">{t('nav.practice')}</span>
+            </NavLink>
+            <NavLink to="/coach" className={link}>
+              <FileCheck2 className="h-4 w-4" /> <span className="hidden sm:inline">{t('nav.coach')}</span>
+            </NavLink>
+            <NavLink to="/lab" className={link}>
+              <FlaskConical className="h-4 w-4" /> <span className="hidden md:inline">{t('nav.lab')}</span>
             </NavLink>
             <NavLink to="/history" className={link}>
               <History className="h-4 w-4" /> <span className="hidden sm:inline">{t('nav.history')}</span>

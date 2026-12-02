@@ -2,6 +2,27 @@
 
 All important changes to Grappie, newest first.
 
+## 2026-12-02 — Grappie v2.1: application coach, evaluation lab, quality
+
+### Reliability and learning
+- **Automatic backup model:** if the chosen free model is busy, fails or is too slow, the server tries the next free model (`FALLBACK_MODELS`), within the 60-second limit. Errors another model cannot fix (bad key) stop at once. Shared by every AI route (`server/services/completeJson.ts`).
+- **Example of a strong answer** for every question in the report, built only from the candidate's own facts; missing facts appear as `[placeholders]` instead of invented ones.
+- **Practise this question again** from the report (no new AI call for questions).
+- **Live speaking hints** while answering: too fast, look at the camera, too many filler words.
+
+### New tools
+- **German application coach** (`/coach`, `POST /api/coach/review`): CV + optional cover letter + job ad → requirement match (met / partly / missing), missing keywords, German conventions (tabular Lebenslauf, CEFR levels, one-page Anschreiben …), improved phrases. Nothing is stored.
+- **AI evaluation lab** (`/lab`): 12 hand-labelled sample answers; measures right level, right order, valid output, consistency and speed per model; chart, table, JSON download. Uses a strict mode without backup models.
+
+### Quality and real users
+- **Browser tests** with Playwright (9) + **axe accessibility check** in CI. The check found two real problems, now fixed: the page language stayed "en" when German was saved, and some grey/coloured text had too little contrast.
+- Accessibility: skip link, keyboard focus ring, reduced-motion support.
+- **Installable app (PWA):** manifest, icons, service worker that never caches `/api`.
+- **Feedback button** (1–5 stars + message) with Supabase table `feedback` (migration 0002; users can add, not read).
+- Optional **error monitoring with Sentry** (off unless `SENTRY_DSN` / `VITE_SENTRY_DSN` is set; no request bodies, no screen recording). Privacy page updated.
+- Fixed: new texts used `{x}` instead of the app's `{{x}}` placeholders; a test now checks all placeholders in EN and DE.
+- Tests: 39 → 59 unit/API tests, plus 9 browser tests.
+
 ## 2026-12-02 — Grappie v2 (complete rebuild)
 
 Grappie v2 is a new code base. The original Grappie (v1, plain HTML/CSS/JavaScript) was built during the OneDayCoder internship (Oct–Dec 2025) with the help of AI coding tools. v2 was rebuilt and extended with an AI coding assistant (Claude).

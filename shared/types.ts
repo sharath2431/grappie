@@ -28,6 +28,7 @@ export interface AnswerEvaluation {
   scores: { relevance: number; structure: number; specificity: number; communication: number };
   feedback: string;
   tip: string;
+  example?: string; // a short example of a strong answer
 }
 
 export interface EvaluationSummary {

@@ -6,6 +6,8 @@ import { createRateLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { interviewRouter } from './routes/interview.js';
 import { sessionsRouter } from './routes/sessions.js';
+import { coachRouter } from './routes/coach.js';
+import { feedbackRouter } from './routes/feedback.js';
 import type { Deps } from './types.js';
 
 export function createApp(deps: Deps) {
@@ -25,7 +27,9 @@ export function createApp(deps: Deps) {
 
   app.use('/api', createRateLimiter({ limit: deps.config.generalRateLimitPerMinute }));
   app.use('/api/interview', createRateLimiter({ limit: deps.config.rateLimitPerMinute }), interviewRouter(deps));
+  app.use('/api/coach', createRateLimiter({ limit: deps.config.rateLimitPerMinute }), coachRouter(deps));
   app.use('/api/sessions', sessionsRouter(deps));
+  app.use('/api/feedback', createRateLimiter({ limit: 5 }), feedbackRouter(deps));
 
   app.use('/api', notFound);
   app.use(errorHandler);

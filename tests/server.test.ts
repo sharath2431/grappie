@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { makeApp, RESUME } from './helpers';
+import { AppError } from '../server/errors';
 
 const auth = { Authorization: 'Bearer good' };
 const questionsBody = { resumeText: RESUME, type: 'technical', language: 'en', count: 3, model: 'free/model:free' };
@@ -96,6 +97,44 @@ describe('POST /api/interview/questions', () => {
     const res = await request(app).post('/api/interview/questions').set(auth).send(questionsBody);
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('AI_BAD_OUTPUT');
+  });
+
+  it('switches to a backup model when the chosen one is busy', async () => {
+    const busy = new AppError(503, 'AI_BUSY', 'busy');
+    const { app, complete } = makeApp({ aiReplies: [busy, threeQuestions], fallbackModels: ['backup/model:free', 'paid/not-free'] });
+    const res = await request(app).post('/api/interview/questions').set(auth).send(questionsBody);
+    expect(res.status).toBe(200);
+    expect(res.body.model).toBe('backup/model:free');
+    expect(complete.mock.calls.map((c) => (c as any)[0].model)).toEqual(['free/model:free', 'backup/model:free']);
+  });
+
+  it('does not switch models for errors another model cannot fix (bad key)', async () => {
+    const badKey = new AppError(502, 'AI_KEY_INVALID', 'bad key');
+    const { app, complete } = makeApp({ aiReplies: [badKey], fallbackModels: ['backup/model:free'] });
+    const res = await request(app).post('/api/interview/questions').set(auth).send(questionsBody);
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('AI_KEY_INVALID');
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('strict mode (evaluation lab) never switches models', async () => {
+    const busy = new AppError(503, 'AI_BUSY', 'busy');
+    const { app, complete } = makeApp({ aiReplies: [busy], fallbackModels: ['backup/model:free'] });
+    const res = await request(app)
+      .post('/api/interview/evaluate')
+      .set(auth)
+      .send({ records: [{ question: 'Q?', category: 'x', answer: 'An answer', skipped: false, seconds: 10 }], strictModel: true, type: 'hr', language: 'en', model: 'free/model:free' });
+    expect(res.status).toBe(503);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports "busy" when every model is busy, and counts usage only once', async () => {
+    const busy = new AppError(503, 'AI_BUSY', 'busy');
+    const { app, logUsage } = makeApp({ aiReplies: [busy, busy], fallbackModels: ['backup/model:free'] });
+    const res = await request(app).post('/api/interview/questions').set(auth).send(questionsBody);
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('AI_BUSY');
+    expect(logUsage).toHaveBeenCalledTimes(1);
   });
 
   it('puts the language rule and the fenced resume into the prompt', async () => {

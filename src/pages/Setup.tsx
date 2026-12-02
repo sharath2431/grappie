@@ -4,8 +4,8 @@ import { Camera, CheckCircle2, FileUp, Mic, Play, X } from 'lucide-react';
 import { Card, ErrorBox, Spinner, btn, inputClass } from '../components/ui';
 import { useInterview, type InterviewSetup } from '../context/InterviewContext';
 import { useI18n } from '../i18n';
-import { aiFetch, apiFetch, friendlyError } from '../lib/api';
-import { fetchFreeModels, type ModelOption } from '../lib/models';
+import { aiFetch, friendlyError } from '../lib/api';
+import { useModels } from '../lib/useModels';
 import { cleanText, extractText } from '../interview/resumeParser';
 import { speechRecognitionSupported } from '../interview/speech';
 import { INTERVIEW_TYPES, type InterviewType, type Language, type Question } from '../../shared/types';
@@ -28,8 +28,7 @@ export default function Setup() {
   const [count, setCount] = useState(previous?.count ?? 6);
   const [followUps, setFollowUps] = useState(previous?.followUps ?? true);
   const [useCamera, setUseCamera] = useState(previous?.useCamera ?? true);
-  const [models, setModels] = useState<ModelOption[]>([]);
-  const [model, setModel] = useState(previous?.model ?? '');
+  const { models, model, setModel } = useModels(previous?.model ?? '');
   const [device, setDevice] = useState<DeviceState>('idle');
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [reading, setReading] = useState(false);
@@ -38,16 +37,6 @@ export default function Setup() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const handedOver = useRef(false);
-
-  // Free models (live from OpenRouter) + the server's default model
-  useEffect(() => {
-    Promise.all([fetchFreeModels().catch(() => []), apiFetch<{ defaultModel: string | null }>('/api/config').catch(() => ({ defaultModel: null }))]).then(
-      ([list, config]) => {
-        setModels(list);
-        setModel((m) => m || config.defaultModel || list[0]?.id || '');
-      },
-    );
-  }, []);
 
   // Stop the camera if the user leaves the page without starting
   useEffect(

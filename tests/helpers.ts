@@ -4,11 +4,16 @@ import { createApp } from '../server/app.js';
 import type { Deps } from '../server/types.js';
 import type { SessionRow } from '../server/services/supabase.js';
 
-export function makeApp(opts: { aiReplies?: string[]; used?: number; dailyLimit?: number } = {}) {
+export function makeApp(opts: { aiReplies?: (string | Error)[]; used?: number; dailyLimit?: number; fallbackModels?: string[] } = {}) {
   const replies = [...(opts.aiReplies ?? [])];
   const store: SessionRow[] = [];
   const logUsage = vi.fn(async () => {});
-  const complete = vi.fn(async () => ({ text: replies.shift() ?? '', finishReason: 'stop' }));
+  const feedback: unknown[] = [];
+  const complete = vi.fn(async (_o: { model: string }) => {
+    const next = replies.shift() ?? '';
+    if (next instanceof Error) throw next;
+    return { text: next, finishReason: 'stop' };
+  });
   const deps: Deps = {
     config: {
       openRouterKey: 'test-key',
@@ -19,12 +24,16 @@ export function makeApp(opts: { aiReplies?: string[]; used?: number; dailyLimit?
       generalRateLimitPerMinute: 1000,
       appUrl: 'http://localhost',
       defaultModel: 'free/model:free',
+      fallbackModels: opts.fallbackModels ?? [],
     },
     verifyUser: async (t) => (t === 'good' ? { id: 'user-1' } : t === 'other' ? { id: 'user-2' } : null),
     countToday: async () => opts.used ?? 0,
     logUsage,
     isFreeModel: async (m) => m.endsWith(':free'),
     complete,
+    saveFeedback: async (_t, row) => {
+      feedback.push(row);
+    },
     sessions: {
       insert: async (token, row) => {
         const saved = { ...row, id: crypto.randomUUID(), created_at: new Date(Date.now() + store.length).toISOString(), owner: token } as any;
@@ -50,7 +59,7 @@ export function makeApp(opts: { aiReplies?: string[]; used?: number; dailyLimit?
       },
     },
   };
-  return { app: createApp(deps), complete, logUsage, store };
+  return { app: createApp(deps), complete, logUsage, store, feedback };
 }
 
 export const RESUME = 'Jane Doe. Computer science student. Built a React and Node.js web app with OpenRouter and Supabase. Python, SQL.';

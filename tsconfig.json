@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["node", "vite/client", "vitest/globals"]
   },
-  "include": ["src", "server", "shared", "tests", "api", "vite.config.ts"]
+  "include": ["src", "server", "shared", "tests", "e2e", "api", "vite.config.ts", "playwright.config.ts"]
 }
