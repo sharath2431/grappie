@@ -1,0 +1,33 @@
+# Continuous Integration: on every push, GitHub installs the project, checks the types,
+# runs all tests, builds the website and builds the Docker image.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check (TypeScript)
+        run: npm run typecheck
+      - name: Run the tests
+        run: npm test
+      - name: Build the website
+        run: npx vite build
+
+  docker:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Docker image
+        run: docker build -t grappie .
