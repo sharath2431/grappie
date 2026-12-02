@@ -18,3 +18,5 @@ create policy "Users add own feedback" on public.feedback
   for insert with check ((select auth.uid()) = user_id);
 
 grant insert on public.feedback to authenticated;
+-- Supabase's defaults also give TRUNCATE / REFERENCES / TRIGGER; feedback needs none of them.
+revoke truncate, references, trigger on public.feedback from authenticated, anon;
