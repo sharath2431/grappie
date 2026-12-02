@@ -2,6 +2,14 @@
 
 All important changes to Grappie, newest first.
 
+## 2026-12-02 (evening) — Live fixes and screenshots
+
+- **Fixed: "Please log in again" on the live site.** The server checked logins against a different Supabase project than the website (an old `SUPABASE_URL` setting on Vercel). The server now always uses the website's Supabase settings (`VITE_SUPABASE_URL` + key, as a pair), and `/api/config` shows which Supabase host the server uses (public info, never the key).
+- If the login check itself fails (wrong settings, network), the error now says so instead of "log in again".
+- Feedback table: removed unneeded rights (TRUNCATE, REFERENCES, TRIGGER).
+- README: 4 screenshots of the real app (with clearly labelled demo AI data).
+- Tests: 59 → 61.
+
 ## 2026-12-02 — Grappie v2.1: application coach, evaluation lab, quality
 
 ### Reliability and learning

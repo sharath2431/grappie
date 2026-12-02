@@ -18,6 +18,16 @@ Two extra tools:
 
 **Live demo:** [grappie-lilac.vercel.app](https://grappie-lilac.vercel.app) · **Stack:** React 18 · TypeScript · Vite · Tailwind CSS · Node.js + Express 5 · Supabase (Auth + PostgreSQL, Row Level Security) · OpenRouter · Web Speech API · Google MediaPipe · Chart.js · Vitest · Playwright + axe · Docker · GitHub Actions · Vercel
 
+## Screenshots
+
+| Interview: Grappie asks, you answer by voice | Report: scores, summary and next steps |
+|---|---|
+| ![Interview page](docs/screenshots/interview.png) | ![Report overview](docs/screenshots/report-top.png) |
+| **Every answer rated, with a tip and an example answer** | **German application coach: CV vs. job ad** |
+| ![Per-answer feedback with example answer](docs/screenshots/report-answer.png) | ![Application coach result](docs/screenshots/coach.png) |
+
+<sub>Screenshots of the real app. The AI answers in them are **demo data** (a scripted fake AI, see `e2e/fake-server.ts` for the idea), so the pictures are reproducible; with a real model the wording and scores differ. Camera was switched off for the screenshots.</sub>
+
 > **Honest note:** I built the first version of Grappie (plain HTML/CSS/JavaScript) during my **AI Engineer internship at OneDayCoder (Oct–Dec 2025)**, with help from AI coding tools. **Version 2 is a complete rebuild** in React + TypeScript with a secure backend, made with the help of an AI coding assistant (Claude). I chose the features, tested them, and can explain every part. See [What changed from v1](#what-changed-from-v1).
 
 ---
@@ -127,7 +137,7 @@ Needs **Node.js 20+**, a Supabase project and an OpenRouter key.
    ```bash
    npm install
    npm run dev      # website http://localhost:5173, API on port 3002
-   npm test         # 59 unit and API tests
+   npm test         # 61 unit and API tests
    npm run test:e2e # 9 browser tests (Playwright), incl. accessibility check
    ```
 Use **Chrome or Edge** for voice answers.
@@ -145,15 +155,15 @@ Import the repo on vercel.com (framework: Vite), add `OPENROUTER_API_KEY`, `VITE
 
 ## 8. Tests and CI
 
-**59 unit and API tests** run in about 2 seconds without internet or keys (fake login, fake database, fake AI via dependency injection):
+**61 unit and API tests** run in about 2 seconds without internet or keys (fake login, fake database, fake AI via dependency injection):
 
 | File | What is tested |
 |---|---|
-| `tests/server.test.ts` (25) | login, validation, free models, daily limit, JSON retry, **backup-model switching**, follow-ups, evaluation filtering, sessions (owner only, paging, delete all) |
+| `tests/server.test.ts` (26) | login, validation, free models, daily limit, JSON retry, **backup-model switching**, follow-ups, evaluation filtering, sessions (owner only, paging, delete all) |
 | `tests/coach.test.ts` (5) | application coach: login, validation, sorting, prompt fencing, invalid AI output |
 | `tests/feedback.test.ts` (4) | feedback: login, saving, 1–5 stars only, 5 per minute limit |
 | `tests/lab.test.ts` (6) | evaluation lab maths: levels, accuracy, order, consistency, valid-output rate |
-| `tests/shared.test.ts` (9) | filler words (EN + DE), words per minute, score formula, JSON extraction |
+| `tests/shared.test.ts` (10) | filler words (EN + DE), words per minute, score formula, JSON extraction, server uses the website's Supabase project |
 | `tests/frontend.test.ts` (10) | EN/DE texts complete with the same placeholders, eye-contact maths, model filter, report building |
 
 **9 browser tests** (`e2e/`, Playwright) click through the built app like a user: a full interview with follow-up → report → practise again, the application coach, the lab, the feedback button, the skip link, the installable app. They run against the real server code with a fake AI (`e2e/fake-server.ts`). On every page an **axe accessibility check** (WCAG 2 A/AA) must find no serious problems; it already found and fixed missing page language and low-contrast text.
@@ -174,7 +184,7 @@ GitHub Actions runs type check → tests → build → browser tests → Docker 
 | No follow-ups, no job description | Follow-up questions; questions match a job description |
 | AI text inserted as HTML (XSS risk) | React escapes all AI text |
 | No history | Saved interviews, progress chart, delete my data |
-| No tests | 59 unit/API tests + 9 browser tests, CI, Docker |
+| No tests | 61 unit/API tests + 9 browser tests, CI, Docker |
 
 ## 10. What I learned
 
