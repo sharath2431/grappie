@@ -4,19 +4,33 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
 
-Grappie lets you **practise job interviews with an AI**, in **English or German**:
+> **Grappie is an AI interview coach for English and German job interviews.**
+> Upload your resume and a job ad → Grappie asks about *your* projects, listens to your spoken answers, asks follow-up questions like a real interviewer, and rates every answer with a tip and an example of a strong answer.
+
+**▶ Try it live: [grappie-lilac.vercel.app](https://grappie-lilac.vercel.app)** (free account, works best in Chrome)
+
+### In one minute
+
+| | |
+|---|---|
+| **What it does** | Realistic interview practice in **English or German**: questions from your resume and the job ad, **voice answers**, **follow-up questions**, **AI rating** of every answer (relevance, STAR structure, specificity, clarity), speaking pace, filler words and **eye contact measured on your device**. |
+| **Extra tools** | **German application coach** (CV + cover letter vs. a German job ad: requirements met / missing, German conventions, better phrasing) and an **AI evaluation lab** that measures how reliable the AI judge is. |
+| **Built with** | React 18 · TypeScript · Express 5 · Supabase (Auth, PostgreSQL, Row Level Security) · OpenRouter (free LLMs) · Web Speech API · MediaPipe · Vercel |
+| **Engineering** | 61 unit/API tests + 9 browser tests with an accessibility check (axe), run by GitHub Actions on every push · Docker · API key only on the server · automatic switch to a backup AI model when a model is busy · prompt-injection fencing · validated AI output (Zod) |
+| **My role** | v1 built during my AI Engineer internship (OneDayCoder, 2025); v2 rebuilt and extended by me with an AI coding assistant (see the honest note below). |
+
+<details>
+<summary><b>How an interview works (5 steps)</b></summary>
 
 1. Upload your **resume** and (optionally) a **job description**.
 2. Grappie asks **questions about your real projects** and the job's requirements, and reads them aloud.
 3. You **answer by voice**; your words are written down live (you can correct them or type).
 4. If an answer is vague, Grappie asks a **follow-up question**, like a real interviewer.
-5. You get a **report**: every answer rated on relevance, structure (STAR), specificity and clarity, with a tip and an **example of a strong answer**, plus speaking pace, filler words and **eye contact measured on your device**. Any question can be **practised again** with one click.
+5. You get a **report**: every answer rated with a tip and an **example of a strong answer**; any question can be **practised again** with one click.
 
-Two extra tools:
-- **German application coach:** checks your CV (Lebenslauf) and cover letter (Anschreiben) against a German job ad: which requirements you meet, missing keywords, German application conventions, and better phrasing.
-- **AI evaluation lab:** measures how reliable the AI rater is, on 12 hand-labelled sample answers (right level, right order, consistency, valid output, speed), and compares free models.
+</details>
 
-**Live demo:** [grappie-lilac.vercel.app](https://grappie-lilac.vercel.app) · **Stack:** React 18 · TypeScript · Vite · Tailwind CSS · Node.js + Express 5 · Supabase (Auth + PostgreSQL, Row Level Security) · OpenRouter · Web Speech API · Google MediaPipe · Chart.js · Vitest · Playwright + axe · Docker · GitHub Actions · Vercel
+**Stack:** React 18 · TypeScript · Vite · Tailwind CSS · Node.js + Express 5 · Supabase (Auth + PostgreSQL, Row Level Security) · OpenRouter · Web Speech API · Google MediaPipe · Chart.js · Vitest · Playwright + axe · Docker · GitHub Actions · Vercel
 
 ## Screenshots
 
@@ -29,6 +43,11 @@ Two extra tools:
 <sub>Screenshots of the real app. The AI answers in them are **demo data** (a scripted fake AI, see `e2e/fake-server.ts` for the idea), so the pictures are reproducible; with a real model the wording and scores differ. Camera was switched off for the screenshots.</sub>
 
 > **Honest note:** I built the first version of Grappie (plain HTML/CSS/JavaScript) during my **AI Engineer internship at OneDayCoder (Oct–Dec 2025)**, with help from AI coding tools. **Version 2 is a complete rebuild** in React + TypeScript with a secure backend, made with the help of an AI coding assistant (Claude). I chose the features, tested them, and can explain every part. See [What changed from v1](#what-changed-from-v1).
+
+### Two problems I solved
+
+- **Free AI models failing in production.** Free models were sometimes busy, slow or returned an empty answer. I first logged the provider's finish reason to see what really happened (my first guess, a token limit, was wrong), then built one central AI function that retries broken JSON once and automatically switches to the next free backup model, all within the 60-second hosting limit, and stops at once for errors another model cannot fix, such as an invalid key. Tests with a fake AI cover each case.
+- **"Please log in again" for every user after going live.** Locally everything worked, but on Vercel every login was rejected. I made the server report which Supabase project it used and found it was checking tokens against a different project, because an old `SUPABASE_URL` setting took priority over the website's. The server now always uses the same Supabase settings as the website, a test guards it, and a failed login check now shows its real cause instead of a generic message.
 
 ---
 
@@ -202,7 +221,7 @@ GitHub Actions runs type check → tests → build → browser tests → Docker 
 - Free AI models are sometimes busy or slow; the app switches to a backup free model automatically. The free plan allows 50 AI calls per day in total.
 - Voice input needs Chrome or Edge; other browsers can type answers.
 - Eye contact is an approximation (lighting, glasses and camera position affect it).
-- Next: a "company research" mode, practice per question, PDF export without the print dialog, more languages.
+- Next: a "company research" mode, PDF export without the print dialog, more languages, and real user numbers once people have used it.
 
 ---
 
