@@ -15,6 +15,13 @@ const threeQuestions = JSON.stringify({
 });
 
 describe('basics', () => {
+  it('/api/config shows which Supabase host the server uses, never the key', async () => {
+    const { app } = makeApp();
+    const res = await request(app).get('/api/config');
+    expect(res.body.supabaseKeySet).toBe(true);
+    expect(JSON.stringify(res.body)).not.toContain('"y"');
+  });
+
   it('health check works without login', async () => {
     const { app } = makeApp();
     const res = await request(app).get('/api/health');
