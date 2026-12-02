@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { countFillers, countWords, speechStats } from '../shared/speech';
 import { answerScore, overallScores } from '../shared/scoring';
 import { extractJson } from '../server/interview/json';
+import { loadConfig } from '../server/config';
 
 describe('speech stats', () => {
   it('counts words', () => {
@@ -55,5 +56,14 @@ describe('AI JSON extraction', () => {
   });
   it('throws when there is no JSON', () => {
     expect(() => extractJson('no json')).toThrow();
+  });
+});
+
+describe('server config', () => {
+  it('uses the same Supabase project as the website (VITE_ pair first, never mixed)', () => {
+    const c = loadConfig({ VITE_SUPABASE_URL: 'https://site.supabase.co', VITE_SUPABASE_ANON_KEY: 'site-key', SUPABASE_URL: 'https://other.supabase.co', SUPABASE_ANON_KEY: 'other-key' } as any);
+    expect([c.supabaseUrl, c.supabaseAnonKey]).toEqual(['https://site.supabase.co', 'site-key']);
+    const d = loadConfig({ SUPABASE_URL: ' https://other.supabase.co\n', SUPABASE_ANON_KEY: 'other-key' } as any);
+    expect([d.supabaseUrl, d.supabaseAnonKey]).toEqual(['https://other.supabase.co', 'other-key']);
   });
 });
