@@ -48,6 +48,12 @@ export function createSupabaseService({ supabaseUrl, supabaseAnonKey }: { supaba
         throw new AppError(500, 'CONFIG_MISSING', 'Server is not configured: Supabase URL or key is missing.');
       }
       const { data, error } = await clientFor(token).auth.getUser(token);
+      // 401/403 = the token is really invalid or expired -> "please log in again".
+      // Anything else (wrong Supabase URL/key on the server, network) is a SERVER problem: say so clearly.
+      if (error && error.status !== 401 && error.status !== 403) {
+        console.error('[auth] login check failed:', error.status, error.message);
+        throw new AppError(502, 'AUTH_CHECK_FAILED', `The server could not check your login with Supabase (${error.status ?? 'no status'}: ${error.message}). Check SUPABASE settings on the server.`);
+      }
       return error || !data.user ? null : { id: data.user.id, email: data.user.email };
     },
 
