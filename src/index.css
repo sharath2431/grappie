@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  /* Grappie's mouth while it speaks */
+  .animate-talk {
+    animation: talk 0.28s ease-in-out infinite alternate;
+  }
+  @keyframes talk {
+    from { transform: scaleY(0.6); }
+    to { transform: scaleY(1.8); }
+  }
+}
+
+@media print {
+  body { background: white !important; }
+  .dark body, .dark main { color: black; }
+}
